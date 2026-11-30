@@ -7,13 +7,15 @@ export const MENU_ITEMS: MenuItemType[] = [
     isTitle: true,
   },
   {
-    key: "dashboard",
+    key: "home",
     icon: "solar:home-2-broken",
+    label: "Home",
+    route: { name: "home.index" },
+  },
+  {
+    key: "dashboard",
+    icon: "solar:chart-2-bold-duotone",
     label: "Dashboard",
-    badge: {
-      text: "9+",
-      variant: "success",
-    },
     route: { name: "dashboards.index" },
   },
   {

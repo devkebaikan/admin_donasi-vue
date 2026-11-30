@@ -67,12 +67,21 @@ const errorRoutes = [
 const dashboardRoutes = [
   {
     path: "/",
+    name: "home.index",
+    meta: {
+      title: setTitle("Home"),
+      authRequired: true,
+    },
+    component: () => import("@/views/dashboards/index.vue"),
+  },
+  {
+    path: "/dashboard",
     name: "dashboards.index",
     meta: {
       title: setTitle("Dashboard"),
       authRequired: true,
     },
-    component: () => import("@/views/dashboards/index.vue"),
+    component: () => import("@/views/dashboards/summary.vue"),
   },
 ];
 
