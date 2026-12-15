@@ -163,11 +163,68 @@
           <!-- Setting Value (Editable) -->
           <b-col cols="12">
             <b-form-group label="Value" label-for="setting-value">
-              <b-form-textarea
+              <b-form-checkbox
+                v-if="settingValueType === 'boolean'"
+                id="setting-value"
+                v-model="editBooleanValue"
+                switch
+                :disabled="isSubmitting"
+              >
+                {{ editBooleanValue ? "Aktif (true)" : "Tidak aktif (false)" }}
+              </b-form-checkbox>
+
+              <b-form-input
+                v-else-if="settingValueType === 'date'"
                 id="setting-value"
                 v-model="editValue"
-                rows="4"
-                placeholder="Masukkan nilai setting..."
+                type="date"
+                :disabled="isSubmitting"
+              />
+
+              <b-form-select
+                v-else-if="settingValueType === 'program_id'"
+                id="setting-value"
+                v-model="editProgramId"
+                :disabled="isSubmitting"
+              >
+                <b-form-select-option :value="null">
+                  Pilih program
+                </b-form-select-option>
+                <b-form-select-option
+                  v-for="program in programOptions"
+                  :key="program.id"
+                  :value="String(program.id)"
+                >
+                  {{ program.name || program.title || program.judul || `Program ${program.id}` }}
+                </b-form-select-option>
+              </b-form-select>
+
+              <b-form-input
+                v-else-if="settingValueType === 'number' || settingValueType === 'integer'"
+                id="setting-value"
+                v-model="editValue"
+                type="number"
+                :disabled="isSubmitting"
+              />
+
+              <div v-else-if="settingValueType === 'json'">
+                <b-form-textarea
+                  id="setting-value"
+                  v-model="editValue"
+                  rows="4"
+                  placeholder="Masukkan JSON..."
+                  :disabled="isSubmitting"
+                  :class="{ 'is-invalid': jsonError }"
+                />
+                <small v-if="jsonError" class="text-danger">
+                  {{ jsonError }}
+                </small>
+              </div>
+
+              <b-form-input
+                v-else
+                id="setting-value"
+                v-model="editValue"
                 :disabled="isSubmitting"
               />
             </b-form-group>
@@ -208,6 +265,7 @@ import UIComponentCard from "@/components/UIComponentCard.vue";
 import GridJsTable from "@/components/GridJsTable.vue";
 import { useSettingsTable } from "./components/data";
 import { editSettings } from "@/services/settingService";
+import { getAllPrograms } from "@/services/programService";
 
 const tabs = [
   { id: "tab-all", label: "All", type: "" },
@@ -227,9 +285,29 @@ const selectedSetting = ref<{
   name: string;
   value: string;
   type: string;
+  value_type?: string;
   parsed_value?: any;
 } | null>(null);
-const editValue = ref("");
+const editValue = ref<string | number>("");
+const editBooleanValue = ref(false);
+const editProgramId = ref<string | null>(null);
+const programOptions = ref<Array<{ id: number; name?: string; title?: string; judul?: string }>>([]);
+
+const settingValueType = computed(
+  () => selectedSetting.value?.value_type?.toLowerCase() || "string",
+);
+
+const jsonError = computed(() => {
+  if (settingValueType.value !== "json") return "";
+  if (!String(editValue.value).trim()) return "JSON tidak boleh kosong.";
+
+  try {
+    JSON.parse(String(editValue.value));
+    return "";
+  } catch {
+    return "Format JSON tidak valid.";
+  }
+});
 
 const {
   tableOptions,
@@ -283,14 +361,65 @@ const handleEdit = (id: number) => {
   const item = tableData.value.find((s: any) => s.id == id);
   if (!item) return;
   selectedSetting.value = item;
-  editValue.value = item.value ?? "";
+
+  const valueType = String(item.value_type || "string").toLowerCase();
+  if (valueType === "boolean") {
+    editBooleanValue.value =
+      item.parsed_value === true ||
+      String(item.value).toLowerCase() === "true" ||
+      item.value === true;
+  } else if (valueType === "program_id") {
+    const programId =
+      item.parsed_value?.id ??
+      item.parsed_value ??
+      item.value;
+    editProgramId.value = programId ? String(programId) : null;
+  } else if (valueType === "date") {
+    const dateValue = String(item.parsed_value ?? item.value ?? "");
+    editValue.value =
+      /^\d{4}-\d{2}-\d{2}/.test(dateValue)
+        ? dateValue.slice(0, 10)
+        : "";
+  } else if (valueType === "json") {
+    if (item.parsed_value !== undefined && item.parsed_value !== null) {
+      editValue.value =
+        typeof item.parsed_value === "string"
+          ? item.parsed_value
+          : JSON.stringify(item.parsed_value, null, 2);
+    } else {
+      try {
+        const parsed = JSON.parse(item.value);
+        editValue.value = JSON.stringify(parsed, null, 2);
+      } catch {
+        editValue.value = item.value ?? "";
+      }
+    }
+  } else {
+    editValue.value = item.parsed_value ?? item.value ?? "";
+  }
+
   showEditModal.value = true;
 };
 
 const handleSaveSetting = () => {
   if (!selectedSetting.value) return;
+
+  let value: string | number | boolean | null;
+  if (settingValueType.value === "boolean") {
+    value = editBooleanValue.value;
+  } else if (settingValueType.value === "program_id") {
+    value = editProgramId.value ? Number(editProgramId.value) : null;
+  } else if (settingValueType.value === "number" || settingValueType.value === "integer") {
+    value = editValue.value === "" ? "" : Number(editValue.value);
+  } else if (settingValueType.value === "json") {
+    if (jsonError.value) return;
+    value = JSON.parse(String(editValue.value));
+  } else {
+    value = String(editValue.value);
+  }
+
   const payload = {
-    [selectedSetting.value.name]: editValue.value,
+    [selectedSetting.value.name]: value,
   };
   doEditSetting(payload);
 };
@@ -338,6 +467,13 @@ const handleGlobalClick = (event: Event) => {
   }
 };
 
-onMounted(() => document.addEventListener("click", handleGlobalClick));
+onMounted(async () => {
+  document.addEventListener("click", handleGlobalClick);
+  try {
+    programOptions.value = await getAllPrograms();
+  } catch {
+    programOptions.value = [];
+  }
+});
 onBeforeUnmount(() => document.removeEventListener("click", handleGlobalClick));
 </script>
