@@ -22,17 +22,34 @@
         <span class="font-monospace fw-semibold small">{{
           transaction.invoice || "-"
         }}</span>
-        <div class="d-flex align-items-center gap-2">
-          <b-button
-            v-if="transaction.invoice && (transaction.status?.toLowerCase() === 'paid')"
-            variant="outline-primary"
-            size="sm"
-            class="py-0 px-2 fs-11 d-inline-flex align-items-center gap-1"
-            @click="downloadInvoiceImage"
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <template
+            v-if="
+              transaction.invoice &&
+              transaction.status?.toLowerCase() === 'paid'
+            "
           >
-            <i class="bx bx-image-alt"></i>
-            Download bukti transaksi sukses
-          </b-button>
+            <b-button
+              variant="outline-secondary"
+              size="sm"
+              class="py-0 px-2 fs-11 d-inline-flex align-items-center gap-1"
+              @click="viewInvoiceImage"
+            >
+              <i class="bx bx-show"></i>
+              Lihat bukti
+            </b-button>
+            <b-button
+              variant="outline-primary"
+              size="sm"
+              class="py-0 px-2 fs-11 d-inline-flex align-items-center gap-1"
+              :disabled="isDownloading"
+              @click="downloadInvoiceImage"
+            >
+              <b-spinner v-if="isDownloading" small />
+              <i v-else class="bx bx-download"></i>
+              Download bukti
+            </b-button>
+          </template>
           <b-badge
             :variant="null"
             class="fw-medium fs-10"
@@ -311,6 +328,11 @@ const invoiceImageUrl = computed(() => {
   if (!props.transaction?.invoice) return "";
   return `https://aapi.beramalbersama.com/storage/user-uploads/invoice-jpeg/${props.transaction.invoice}.jpg`;
 });
+
+const viewInvoiceImage = () => {
+  if (!invoiceImageUrl.value) return;
+  window.open(invoiceImageUrl.value, "_blank", "noopener,noreferrer");
+};
 
 const downloadInvoiceImage = async () => {
   if (!invoiceImageUrl.value || !props.transaction?.invoice) return;
