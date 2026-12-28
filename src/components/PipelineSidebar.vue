@@ -190,6 +190,12 @@ const modules = [
     description: "Kelola template pesan WhatsApp",
     icon: "bxl-whatsapp",
   },
+  {
+    to: "/crm/cs",
+    label: "Kelola CS",
+    description: "Kelola CS dan rotasi donatur baru",
+    icon: "bx-user",
+  },
   // {
   //   to: "/crm/benefit",
   //   label: "Marketing - Benefit",

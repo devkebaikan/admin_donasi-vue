@@ -90,6 +90,51 @@
           </b-form-group>
         </b-col> -->
 
+        <!-- Template resmi Whacaster -->
+        <b-col cols="12">
+          <hr class="my-1" />
+          <h6 class="text-muted fw-semibold mb-2">
+            WhatsApp Resmi (Template Meta)
+          </h6>
+          <div class="d-flex gap-2 mb-2">
+            <b-button
+              size="sm"
+              variant="outline-primary"
+              :disabled="isSyncingWhacaster"
+              @click="syncWhacasterTemplates"
+            >
+              <b-spinner v-if="isSyncingWhacaster" small class="me-1" />
+              Sinkronkan Template Whacaster
+            </b-button>
+          </div>
+          <b-form-group label="Nama Template Resmi" label-for="whacaster-name">
+            <b-form-select
+              id="whacaster-name"
+              v-model="formState.whacaster_template_name"
+            >
+              <b-form-select-option value=""
+                >-- WhatsApp biasa --</b-form-select-option
+              >
+              <b-form-select-option
+                v-for="template in whacasterTemplateOptions"
+                :key="template.name"
+                :value="template.name"
+              >
+                {{ template.name }}
+                {{
+                  template.language ? `(${template.language})` : ""
+                }}
+              </b-form-select-option>
+            </b-form-select>
+          </b-form-group>
+          <b-form-checkbox
+            v-model="formState.send_image"
+            :disabled="!formState.whacaster_template_name"
+          >
+            Kirim gambar sebagai header template resmi
+          </b-form-checkbox>
+        </b-col>
+
         <!-- Gambar / Image -->
         <b-col cols="12">
           <b-form-group label="Gambar" label-for="image">
@@ -240,6 +285,7 @@ import {
   getCrmChatTemplateDetail,
   updateCrmChatTemplate,
   getPipeline,
+  getWhacasterTemplates,
 } from "@/services/crmService";
 import {
   CRM_TEMPLATE_VARIABLES,
@@ -277,6 +323,8 @@ const formState = reactive({
   isi: "",
   type: "crm",
   variable: "",
+  whacaster_template_name: "",
+  send_image: false,
   pipeline_stage_ids: [] as number[],
 });
 
@@ -308,6 +356,9 @@ watch(
     formState.isi = data.isi ?? "";
     formState.type = data.type ?? "crm";
     formState.variable = data.variable ?? "";
+    formState.whacaster_template_name =
+      data.whacaster_template_name ?? "";
+    formState.send_image = data.send_image ?? false;
     formState.pipeline_stage_ids = (data.pipeline_stages ?? []).map(
       (s: any) => s.id,
     );
@@ -328,6 +379,34 @@ const stageOptions = computed(() =>
     text: s.label,
   })),
 );
+
+const {
+  data: whacasterTemplates,
+  refetch: refetchWhacasterTemplates,
+  isFetching: isSyncingWhacaster,
+} = useQuery({
+  queryKey: ["whacaster-template-list"],
+  queryFn: getWhacasterTemplates,
+  enabled: false,
+});
+const whacasterTemplateOptions = computed(
+  () => whacasterTemplates.value ?? [],
+);
+const syncWhacasterTemplates = async () => {
+  try {
+    await refetchWhacasterTemplates();
+    showToast("Daftar template Whacaster berhasil disinkronkan", {
+      type: "success",
+      position: "top-center",
+    });
+  } catch (error: any) {
+    showToast(
+      error?.response?.data?.message ??
+        "Gagal sinkronisasi template Whacaster",
+      { type: "error", position: "top-center" },
+    );
+  }
+};
 
 const extractVariables = (content: string): string => {
   const matches = content.match(/X[a-zA-Z0-9_]+X/g);
@@ -419,6 +498,12 @@ const { mutate, isPending } = useMutation({
         JSON.stringify(formState.pipeline_stage_ids || []),
       );
     }
+
+    formData.append(
+      "whacaster_template_name",
+      formState.whacaster_template_name.trim(),
+    );
+    formData.append("send_image", String(formState.send_image));
 
     if (imageFile.value) {
       formData.append("image", imageFile.value);

@@ -121,6 +121,20 @@ export const getCrmChatTemplateDetail = async (id: number) => {
   }
 };
 
+export type WhacasterTemplate = {
+  name: string;
+  status?: string;
+  language?: string;
+  category?: string;
+};
+
+export const getWhacasterTemplates = async (): Promise<WhacasterTemplate[]> => {
+  const res = await HttpClient.get(
+    "/crm/whatsapp-templates/whacaster/templates",
+  );
+  return res.data.data;
+};
+
 // buat template chat baru (khusus type "crm")
 export const createCrmChatTemplate = async (data: any) => {
   try {

@@ -1355,6 +1355,16 @@ const crmRoutes = [
     component: () => import("@/views/crm-wa-template/listTemplate.vue"),
   },
   {
+    path: "/crm/cs",
+    name: "crm.cs",
+    meta: {
+      title: "Kelola CS",
+      authRequired: true,
+      middleware: [auth, permission("crm:whatsapp_template")],
+    },
+    component: () => import("@/views/CRM/cs.vue"),
+  },
+  {
     path: "/crm/wa-template/create",
     name: "crm-wa-template.create",
     meta: {

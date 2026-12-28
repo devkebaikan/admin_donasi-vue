@@ -87,6 +87,58 @@
           </b-form-group>
         </b-col> -->
 
+        <!-- Template resmi Whacaster -->
+        <b-col cols="12">
+          <hr class="my-1" />
+          <h6 class="text-muted fw-semibold mb-2">
+            WhatsApp Resmi (Template Meta)
+          </h6>
+          <p class="small text-muted">
+            Jika nama template resmi dipilih, pesan dikirim sebagai template
+            resmi. Jika dikosongkan, pesan dikirim sebagai WhatsApp biasa.
+          </p>
+          <div class="d-flex gap-2 mb-2">
+            <b-button
+              size="sm"
+              variant="outline-primary"
+              :disabled="isSyncingWhacaster"
+              @click="syncWhacasterTemplates"
+            >
+              <b-spinner v-if="isSyncingWhacaster" small class="me-1" />
+              Sinkronkan Template Whacaster
+            </b-button>
+          </div>
+          <b-form-group label="Nama Template Resmi" label-for="whacaster-name">
+            <b-form-select
+              id="whacaster-name"
+              v-model="formState.whacaster_template_name"
+            >
+              <b-form-select-option value=""
+                >-- WhatsApp biasa --</b-form-select-option
+              >
+              <b-form-select-option
+                v-for="template in whacasterTemplateOptions"
+                :key="template.name"
+                :value="template.name"
+              >
+                {{ template.name }}
+                {{
+                  template.language ? `(${template.language})` : ""
+                }}
+              </b-form-select-option>
+            </b-form-select>
+            <small class="text-muted"
+              >Pilih nama persis dari template yang sudah disetujui Meta.</small
+            >
+          </b-form-group>
+          <b-form-checkbox
+            v-model="formState.send_image"
+            :disabled="!formState.whacaster_template_name"
+          >
+            Kirim gambar sebagai header template resmi
+          </b-form-checkbox>
+        </b-col>
+
         <!-- Gambar / Image -->
         <b-col cols="12">
           <b-form-group label="Gambar" label-for="image">
@@ -213,7 +265,11 @@ import "vue3-toastify/dist/index.css";
 import PipelineLayout from "@/components/PipelineLayout.vue";
 import UIComponentCard from "@/components/UIComponentCard.vue";
 import ChoicesSelect from "@/components/ChoicesSelect.vue";
-import { createCrmChatTemplate, getPipeline } from "@/services/crmService";
+import {
+  createCrmChatTemplate,
+  getPipeline,
+  getWhacasterTemplates,
+} from "@/services/crmService";
 import { CRM_TEMPLATE_VARIABLES } from "./components/data";
 import router from "@/router";
 
@@ -230,6 +286,8 @@ const formState = reactive({
   slug: "",
   isi: "",
   variable: "",
+  whacaster_template_name: "",
+  send_image: false,
   pipeline_stage_ids: [] as number[],
 });
 
@@ -251,6 +309,34 @@ const stageOptions = computed(() =>
     text: s.label,
   })),
 );
+
+const {
+  data: whacasterTemplates,
+  refetch: refetchWhacasterTemplates,
+  isFetching: isSyncingWhacaster,
+} = useQuery({
+  queryKey: ["whacaster-template-list"],
+  queryFn: getWhacasterTemplates,
+  enabled: false,
+});
+const whacasterTemplateOptions = computed(
+  () => whacasterTemplates.value ?? [],
+);
+const syncWhacasterTemplates = async () => {
+  try {
+    await refetchWhacasterTemplates();
+    showToast("Daftar template Whacaster berhasil disinkronkan", {
+      type: "success",
+      position: "top-center",
+    });
+  } catch (error: any) {
+    showToast(
+      error?.response?.data?.message ??
+        "Gagal sinkronisasi template Whacaster",
+      { type: "error", position: "top-center" },
+    );
+  }
+};
 
 const extractVariables = (content: string): string => {
   const matches = content.match(/X[a-zA-Z0-9_]+X/g);
@@ -340,6 +426,14 @@ const { mutate, isPending } = useMutation({
         "pipeline_stage_ids",
         JSON.stringify(formState.pipeline_stage_ids),
       );
+    }
+
+    if (formState.whacaster_template_name.trim()) {
+      formData.append(
+        "whacaster_template_name",
+        formState.whacaster_template_name.trim(),
+      );
+      formData.append("send_image", String(formState.send_image));
     }
 
     if (imageFile.value) {

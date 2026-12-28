@@ -65,6 +65,20 @@
           />
         </div>
 
+        <div
+          v-if="templateDetail.whacaster_template_name"
+          class="alert alert-success py-2 mb-3"
+        >
+          <strong>Template WhatsApp Resmi:</strong>
+          <span class="font-monospace">{{
+            templateDetail.whacaster_template_name
+          }}</span>
+          <span class="d-block small">
+            Header gambar:
+            {{ templateDetail.send_image ? "aktif" : "tidak aktif" }}
+          </span>
+        </div>
+
         <hr class="my-3" />
 
         <h6
