@@ -21,6 +21,18 @@ const ACTIVITY_BADGE: Record<string, string> = {
   selesai: "bg-primary",
 };
 
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
+  });
+
 // Helper untuk render tombol berdasarkan kondisi
 const renderActionButtons = (item: {
   id: number;
@@ -213,8 +225,29 @@ export function useProjectsTable() {
           pakaiMitra: number;
           refundMitra: number;
           sisaDana: number;
-        }) =>
-          html(`
+          claimedByProgram: { programName: string; amount: number }[];
+        }) => {
+          const claimedByProgram = item.claimedByProgram.length
+            ? `
+                <details class="claimed-program-details mt-1">
+                  <summary class="text-primary">Rincian ${item.claimedByProgram.length} program</summary>
+                  <div class="pt-1 ps-2">
+                    ${item.claimedByProgram
+                      .map(
+                        (program) => `
+                          <div class="d-flex justify-content-between gap-2 py-1">
+                            <span class="text-muted text-truncate" title="${escapeHtml(program.programName)}">${escapeHtml(program.programName)}</span>
+                            <span class="fw-semibold text-nowrap">${formatCurrency(program.amount)}</span>
+                          </div>
+                        `,
+                      )
+                      .join("")}
+                  </div>
+                </details>
+            `
+            : '<div class="text-muted mt-1">Belum ada rincian per program</div>';
+
+          return html(`
       <div class="small lh-sm">
         <div class="d-flex justify-content-between">
           <span class="text-muted">Diajukan</span>
@@ -228,6 +261,7 @@ export function useProjectsTable() {
           <span class="text-muted">Terklaim Masuk Proyek</span>
           <span class="fw-semibold">${formatCurrency(item.claimed)}</span>
         </div>
+        ${claimedByProgram}
         <div class="d-flex justify-content-between mt-1">
           <span class="text-muted">Kekurangan Funding</span>
           <span class="fw-semibold text-warning">${formatCurrency(item.acc - item.claimed)}</span>
@@ -254,7 +288,8 @@ export function useProjectsTable() {
           <span class="fw-bold text-primary">${formatCurrency(item.sisaDana)}</span>
         </div>
       </div>
-    `),
+    `);
+        },
       },
       {
         name: "Aksi",
@@ -285,6 +320,10 @@ export function useProjectsTable() {
         pakaiMitra: project.total_pakai_mitra,
         refundMitra: project.total_refund_mitra,
         sisaDana: project.sisa_dana_mitra,
+        claimedByProgram: (project.claimed_by_program ?? []).map((item: any) => ({
+          programName: item.program_name ?? "Tanpa program",
+          amount: Number(item.amount ?? 0),
+        })),
       },
       JSON.stringify({
         id: project.id,

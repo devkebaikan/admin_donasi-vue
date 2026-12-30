@@ -210,7 +210,7 @@ import ApexChart from "@/components/ApexChart.vue";
 import VerticalLayout from "@/layouts/VerticalLayout.vue";
 import { getDashboardSummary } from "@/services/dashboardService";
 
-type Daily = { date: string; count: number; total: number };
+type Daily = { date: string; count: number; total: number; pendingTotal: number; canceledTotal: number };
 type Tx = { id: number; invoice: string; date: string; status: string; total: number; donor_name: string };
 type Program = { id: number; name: string; donation: number; count: number };
 type TransactionType = "all" | "donation" | "event" | "qurban" | "zakat" | "dompet_kebaikan" | "dompet_bersama";
@@ -327,6 +327,8 @@ const daily = computed<Daily[]>(() =>
     date: item.date ?? item.transaction_date,
     count: item.count ?? item.transaction_count ?? item.total_transactions ?? item.transactions ?? 0,
     total: item.total ?? item.total_amount ?? item.amount ?? item.paid_amount ?? 0,
+    pendingTotal: item.pending_total ?? item.pending_amount ?? 0,
+    canceledTotal: item.canceled_total ?? item.canceled_amount ?? 0,
   })),
 );
 const transactions = computed<Tx[]>(() =>
@@ -471,14 +473,16 @@ const dailyChart = computed<ApexChartType>(() => ({
   height: 300,
   type: "line",
   series: [
-    { name: "Nominal (Rp)", type: "column", data: daily.value.map((d) => d.total) },
+    { name: "Donasi Sukses", type: "column", data: daily.value.map((d) => d.total) },
+    { name: "Donasi Pending", type: "column", data: daily.value.map((d) => d.pendingTotal) },
+    { name: "Donasi Canceled", type: "column", data: daily.value.map((d) => d.canceledTotal) },
     { name: "Jumlah transaksi", type: "line", data: daily.value.map((d) => d.count) },
   ],
   options: {
     chart: { type: "line", toolbar: { show: false } },
-    colors: ["#10b08b", "#0d6ebd"],
-    stroke: { width: [0, 2.5], curve: "smooth" },
-    plotOptions: { bar: { borderRadius: 3, columnWidth: "50%" } },
+    colors: ["#10b08b", "#f2a30f", "#f0455a", "#0d6ebd"],
+    stroke: { width: [0, 0, 0, 2.5], curve: "smooth" },
+    plotOptions: { bar: { borderRadius: 3, columnWidth: "60%" } },
     dataLabels: { enabled: false },
     legend: { position: "bottom" },
     xaxis: {
@@ -494,7 +498,9 @@ const dailyChart = computed<ApexChartType>(() => ({
     tooltip: {
       shared: true,
       intersect: false,
-      y: { formatter: (v: number, o: any) => (o?.seriesIndex === 0 ? rp(v) : num(v) + " transaksi") },
+      y: {
+        formatter: (v: number, o: any) => (o?.seriesIndex === 3 ? num(v) + " transaksi" : rp(v)),
+      },
     },
   },
 }));
