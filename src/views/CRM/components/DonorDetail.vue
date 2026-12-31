@@ -997,7 +997,7 @@ const handleSend = async (
     if (file) {
       formData.append("file", file);
     }
-    if (imageUrl && !file) {
+    if (imageUrl && !file && !templateId) {
       formData.append("image_url", imageUrl);
     }
 
