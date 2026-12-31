@@ -52,3 +52,45 @@ export const getTemplateImportJournal = async () => {
     throw error?.response?.data || error;
   }
 };
+
+export const scanMutationPairChecks = async (params: Record<string, any> = {}) => {
+  const res = await HttpClient.post("/finance/jurnal/mutation-check/scan", null, { params });
+  return res.data?.data || res.data;
+};
+
+export const importMutationPairCheck = async (file: File) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await HttpClient.post("/finance/jurnal/mutation-check/import", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data?.data || res.data;
+};
+
+export const getMutationPairCheckTemplate = async () => {
+  const res = await HttpClient.get("/finance/jurnal/mutation-check/template", {
+    responseType: "blob",
+  });
+  return res.data;
+};
+
+export const getMutationPairTransactionDetail = async (transactionId: number) => {
+  const res = await HttpClient.get(
+    `/finance/jurnal/mutation-check/transaction/${transactionId}`,
+  );
+  return res.data?.data || res.data;
+};
+
+export const repairMutationPairTransaction = async (transactionId: number) => {
+  const res = await HttpClient.post(
+    `/finance/jurnal/mutation-check/transaction/${transactionId}/repair`,
+  );
+  return res.data?.data || res.data;
+};
+
+export const repairMutationPairBatch = async (transactionIds: number[]) => {
+  const res = await HttpClient.post("/finance/jurnal/mutation-check/repair-batch", {
+    transaction_ids: transactionIds,
+  });
+  return res.data?.data || res.data;
+};

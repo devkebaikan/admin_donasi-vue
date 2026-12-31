@@ -1059,6 +1059,18 @@ const financeJournalRoutes = [
   },
 ];
 
+const mutationPairCheckRoutes = [
+  {
+    path: "/mutation-pair-check",
+    name: "mutation-pair-check.list",
+    meta: {
+      title: setTitle("Pemeriksa Pairing Mutasi"),
+      authRequired: true,
+    },
+    component: () => import("@/views/finanace-journal/mutationPairCheck.vue"),
+  },
+];
+
 // Ads Script Routes
 const adsScriptRoutes = [
   {
@@ -2166,6 +2178,7 @@ export const allRoutes = [
   ...financeAccountRoutes,
   ...financeAccountMasterRoutes,
   ...financeJournalRoutes,
+  ...mutationPairCheckRoutes,
   // ...eventTypeRoutes,
   ...eventAttributeRoutes,
   ...userRoutes,

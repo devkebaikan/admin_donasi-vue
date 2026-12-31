@@ -55,6 +55,12 @@ export const MENU_ITEMS: MenuItemType[] = [
     label: "Finance Journal",
     route: { name: "finance-journal.list" },
   },
+  {
+    key: "mutation-pair-check",
+    icon: "material-symbols:fact-check-outline",
+    label: "Pemeriksa Pairing Mutasi",
+    route: { name: "mutation-pair-check.list" },
+  },
 
   {
     key: "rbac",
