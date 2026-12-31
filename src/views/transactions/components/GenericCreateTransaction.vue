@@ -496,7 +496,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 import { useMutation, useQuery } from "@tanstack/vue-query";
 import { useRoute } from "vue-router";
 import { useVuelidate } from "@vuelidate/core";
-import { required, helpers, minValue } from "@vuelidate/validators";
+import { required, helpers, minValue, maxValue } from "@vuelidate/validators";
 import { toast } from "vue3-toastify";
 import "vue3-toastify/dist/index.css";
 import VerticalLayout from "@/layouts/VerticalLayout.vue";
@@ -674,6 +674,10 @@ const rules = {
   total: {
     required: helpers.withMessage("Total wajib diisi.", required),
     minValue: helpers.withMessage("Total tidak boleh negatif.", minValue(0)),
+    maxValue: helpers.withMessage(
+      "Nominal maksimal Rp500.000.000.",
+      maxValue(500000000),
+    ),
   },
 };
 
@@ -726,6 +730,15 @@ const handleSubmit = async () => {
     detailError.value =
       "Minimal satu detail transaksi wajib diisi (detail_type, activity, quantity).";
     if (!isValid) return;
+    return;
+  }
+
+  const detailsTotal = validDetails.reduce(
+    (sum, detail) => sum + Number(detail.gross_nominal || 0),
+    0,
+  );
+  if (Number(formState.total) > 500000000 || detailsTotal > 500000000) {
+    detailError.value = "Nominal transaksi maksimal Rp500.000.000.";
     return;
   }
 

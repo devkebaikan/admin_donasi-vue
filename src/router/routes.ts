@@ -705,6 +705,15 @@ const userRoutes = [
     component: () => import("@/views/users/createUser.vue"),
   },
   {
+    path: "/users/phone-anomalies",
+    name: "user.phone-anomalies",
+    meta: {
+      title: setTitle("Anomali Nomor Telepon"),
+      authRequired: true,
+    },
+    component: () => import("@/views/users/phoneAnomalies.vue"),
+  },
+  {
     path: "/users/:id/edit",
     name: "user.edit",
     meta: {
@@ -732,6 +741,15 @@ const transactionRoutes = [
     name: "transaction.list",
     meta: {
       title: setTitle("Transaksi"),
+      authRequired: true,
+    },
+    component: () => import("@/views/transactions/listTransaction.vue"),
+  },
+  {
+    path: "/transactions/anomalies",
+    name: "transaction.anomalies",
+    meta: {
+      title: setTitle("Anomali Transaksi"),
       authRequired: true,
     },
     component: () => import("@/views/transactions/listTransaction.vue"),

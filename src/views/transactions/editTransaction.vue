@@ -856,6 +856,21 @@ const handleSubmit = async () => {
     return;
   }
 
+  const updatedNominal = items.value.reduce((sum, item) => {
+    if (activeType.value === "event") {
+      return sum + (eventOf(item)?.price || 0) * item.quantity;
+    }
+    return sum + (item.gross_nominal || 0) * (activeType.value === "donation" ? 1 : item.quantity);
+  }, 0);
+  if (
+    updatedNominal <= 0 ||
+    updatedNominal > 500000000 ||
+    !Number.isInteger(updatedNominal)
+  ) {
+    itemError.value = "Total nominal harus bilangan bulat antara Rp1 dan Rp500.000.000.";
+    return;
+  }
+
   if (!isValid) return;
 
   const payload: Record<string, any> = {

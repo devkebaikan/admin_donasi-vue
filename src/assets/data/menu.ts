@@ -30,6 +30,18 @@ export const MENU_ITEMS: MenuItemType[] = [
     label: "Transactions",
     route: { name: "transaction.list" },
   },
+  {
+    key: "transaction-anomalies",
+    icon: "mdi:alert-circle-outline",
+    label: "Anomali Transaksi",
+    route: { name: "transaction.anomalies" },
+  },
+  {
+    key: "phone-anomalies",
+    icon: "mdi:phone-alert-outline",
+    label: "Anomali Nomor Telepon",
+    route: { name: "user.phone-anomalies" },
+  },
 
   {
     key: "finance",

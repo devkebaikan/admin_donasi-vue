@@ -158,7 +158,7 @@
             />
           </b-col>
 
-          <b-col cols="12" md="3">
+          <b-col v-if="!isAnomalyPage" cols="12" md="3">
             <label class="form-label fw-semibold"> Min Total </label>
 
             <b-form-input
@@ -258,7 +258,7 @@
         </b-badge>
 
         <b-badge
-          v-if="filterMinTotal"
+          v-if="filterMinTotal && !isAnomalyPage"
           variant="secondary"
           class="d-flex align-items-center gap-1"
         >
@@ -280,7 +280,14 @@
     <!-- Table -->
     <b-row>
       <b-col>
-        <UIComponentCard id="basic" title="Daftar Transaksi">
+        <UIComponentCard
+          id="basic"
+          :title="isAnomalyPage ? 'Anomali Transaksi' : 'Daftar Transaksi'"
+        >
+          <p v-if="isAnomalyPage" class="text-muted small mb-3">
+            Menampilkan transaksi dengan nominal lebih dari Rp500.000.000.
+            Gunakan aksi pada daftar untuk melihat detail atau mengoreksi transaksi.
+          </p>
           <!-- <div class="d-flex justify-content-end mb-3">
             <b-button
               variant="primary"
@@ -452,6 +459,7 @@ import { formatCurrency } from "@/helpers/format";
 const showDetailOffcanvas = ref(false);
 const selectedId = ref(0);
 const route = useRoute();
+const isAnomalyPage = computed(() => route.name === "transaction.anomalies");
 
 const showVerifikasiModal = ref(false);
 const selectedTransaction = ref<any>(null);
@@ -634,6 +642,15 @@ watch(
   { immediate: true },
 );
 
+watch(
+  isAnomalyPage,
+  (isAnomaly) => {
+    filterMinTotal.value = isAnomaly ? "500000001" : "";
+    resetPage();
+  },
+  { immediate: true },
+);
+
 const hasActiveFilters = computed(
   () =>
     !!(
@@ -644,7 +661,7 @@ const hasActiveFilters = computed(
       dateRange.value ||
       filterUserId.value ||
       filterPaymentMethodId.value ||
-      filterMinTotal.value ||
+      (filterMinTotal.value && !isAnomalyPage.value) ||
       filterMaxTotal.value
     ),
 );
@@ -657,7 +674,7 @@ const clearFilters = () => {
   dateRange.value = "";
   filterUserId.value = "";
   filterPaymentMethodId.value = "";
-  filterMinTotal.value = "";
+  filterMinTotal.value = isAnomalyPage.value ? "500000001" : "";
   filterMaxTotal.value = "";
   resetPage();
 };
