@@ -388,7 +388,7 @@
             </b-button>
           </div>
           <small class="text-muted">
-            Jurnal diambil dari pencocokan payment method dan total nominal.
+            Nominal kandidat dihitung dari seluruh detail transaksi. Pilih jurnal yang sesuai; sistem tidak memilih kandidat otomatis.
           </small>
         </div>
 
@@ -495,14 +495,13 @@ const loadVerificationData = async (id: number) => {
 
     const paymentMethodId =
       transaction.payment_method?.id ?? transaction.payment_method_id ?? null;
-    const total = transaction.total ?? null;
 
-    if (!paymentMethodId || total === null || total === undefined) {
-      toast.warning("Data payment method atau total transaksi belum tersedia.");
+    if (!paymentMethodId) {
+      toast.warning("Data payment method transaksi belum tersedia.");
       return;
     }
 
-    await checkMutation(paymentMethodId, Number(total));
+    await checkMutation();
   } catch (error) {
     console.error("Gagal memuat data transaksi:", error);
     toast.error("Gagal memuat data transaksi.");
@@ -511,15 +510,12 @@ const loadVerificationData = async (id: number) => {
   }
 };
 
-const checkMutation = async (
-  methodId?: number | null,
-  nominal?: number | null,
-) => {
+const checkMutation = async () => {
   const paymentMethodId = selectedTransaction.value?.payment_method?.id ?? null;
-  const total = selectedTransaction.value?.total ?? null;
+  const transactionId = selectedTransaction.value?.id ?? null;
 
-  if (!paymentMethodId || total === null || total === undefined) {
-    toast.warning("Tidak bisa cek mutasi tanpa payment method dan total.");
+  if (!paymentMethodId || !transactionId) {
+    toast.warning("Tidak bisa cek mutasi tanpa payment method dan ID transaksi.");
     return;
   }
 
@@ -528,7 +524,8 @@ const checkMutation = async (
   try {
     const result = await getTransactionUnclaimed({
       method: paymentMethodId,
-      nominal: Number(total),
+      nominal: Number(selectedTransaction.value?.total ?? 0),
+      transaction_id: Number(transactionId),
     });
 
     const list = Array.isArray(result)
@@ -544,11 +541,11 @@ const checkMutation = async (
       },
       ...list.map((item: any) => ({
         value: item.id,
-        text: item.outside_description || `Jurnal #${item.id}`,
+        text: `${item.outside_description || item.nota_number || "Jurnal"} (#${item.id}) - ${formatCurrency(Number(item.nominal || 0))}`,
       })),
     ];
 
-    selectedJurnalId.value = list.length ? Number(list[0]?.id ?? 0) : 0;
+    selectedJurnalId.value = 0;
   } catch (error) {
     console.error("Gagal cek mutasi:", error);
     toast.error("Gagal mengecek mutasi.");
@@ -578,11 +575,13 @@ const { mutate: submitVerification, isPending: isSubmittingVerification } =
 const submitVerificationModal = () => {
   if (!selectedTransaction.value) return;
 
-  const payload = {
-    jurnal_id: Number(selectedJurnalId.value || 0),
+  const payload: Record<string, any> = {
     notes: verificationNotes.value.trim(),
     status: "Paid",
   };
+  if (selectedJurnalId.value > 0) {
+    payload.jurnal_id = Number(selectedJurnalId.value);
+  }
 
   submitVerification(payload);
 };
